@@ -31,6 +31,7 @@ public class Budget(decimal limit)
             throw new ArgumentException("Enter a purpose between 1 and 80 characters.");
         if (amount <= 0 || decimal.Round(amount, 2) != amount)
             throw new ArgumentException("Use a positive amount in dollars and cents.");
+        // Volunteers can submit competing proposals. Only approval checks the remaining funds.
         if (amount > limit)
             throw new ArgumentException("The request exceeds the entire VBS budget.");
 
@@ -53,7 +54,8 @@ public class Budget(decimal limit)
 
             var request = requests[id - 1];
             var decision = approve ? Status.Approved : Status.Declined;
-            if (request.Status == decision) return request; // Safe retry.
+            // A lost response can lead to a retry. Only the same decision on the same ID is safe.
+            if (request.Status == decision) return request;
             if (request.Status != Status.Pending)
                 throw new InvalidOperationException("This request already has a final decision.");
             if (approve && request.Amount > limit - Reserved)

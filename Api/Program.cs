@@ -31,6 +31,7 @@ app.MapPost("/api/requests", (NewRequest input, Budget budget) =>
 
 app.MapPost("/api/requests/{id:int}/decision", (int id, Decision input, Budget budget) =>
 {
+    // A missing choice must never silently turn into a decline.
     if (input.Approve is not bool approve)
         return Results.BadRequest(new { error = "Choose approve or decline." });
     try
