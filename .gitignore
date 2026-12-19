@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.DS_Store
+.dotnet
+*.user
+*.suo
+.env
+.env.*
+*.pfx
+*.p12
+appsettings.Local.json

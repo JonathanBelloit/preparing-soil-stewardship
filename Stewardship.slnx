@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Api/">
+    <Project Path="Api/Stewardship.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Stewardship.Tests.csproj" />
+  </Folder>
+</Solution>

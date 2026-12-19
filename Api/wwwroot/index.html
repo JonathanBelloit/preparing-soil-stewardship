@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VBS budget · Preparing Soil</title>
+<link rel="stylesheet" href="/style.css">
+<header><div class="wrap bar">
+  <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#214d3e"/><path d="M20 30V20C20 12 25 9 32 9C32 16 28 20 20 20M20 25Q8 25 8 14Q20 14 20 25" stroke="#e1edb7" fill="none" stroke-linejoin="round" stroke-width="2"/></svg>
+  <strong>Preparing Soil</strong><span class="product">Stewardship</span><span class="badge">Local demo</span>
+</div></header>
+<main class="wrap">
+  <p class="label">Grace Community Church</p>
+  <h1>Vacation Bible School</h1>
+  <section class="overview" aria-label="Budget summary" aria-live="polite">
+    <svg class="fields" viewBox="0 0 360 220" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <circle cx="273" cy="77" r="39" fill="#edcd84"/>
+      <path fill="#537960" d="M-10 110Q112 56 239 136L360 89V220H-10"/>
+      <path fill="#88a275" d="M100 220Q183 97 360 85V220"/>
+      <path fill="#30634d" d="M-12 104Q187 105 365 215V225H-12"/>
+      <g fill="none" stroke="#c2d9a0" stroke-width="1.5" opacity=".6">
+      <path d="M246 222Q129 144 19 119M168 222Q104 160 12 128M96 222Q67 165 8 138M43 222Q34 175 0 146M360 105Q288 113 215 147M360 131Q298 133 241 160M360 160Q310 159 269 174M360 187Q323 182 299 187"/>
+      </g>
+    </svg>
+    <div class="numbers">
+      <span>Available budget</span><strong id="available">…</strong>
+      <div class="track"><div id="remaining"></div></div>
+      <div class="totals"><span>Reserved <b id="reserved">…</b></span><span>Total <b id="limit">…</b></span></div>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="card">
+      <h2>Expense requests</h2>
+      <p>Approving a request reserves funds. No payment is sent.</p>
+      <div id="requests"></div>
+      <div id="notice" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>New request</h2>
+      <form>
+        <label for="purpose">What do you need?</label>
+        <input id="purpose" placeholder="e.g. Snacks" required maxlength="80">
+        <label for="amount">Amount in USD</label>
+        <input id="amount" placeholder="0.00" inputmode="decimal" required pattern="[0-9]+([.][0-9]{1,2})?" title="Enter dollars and up to two decimal places">
+        <button type="submit">Submit request</button>
+        <div id="error" role="alert"></div>
+      </form>
+    </section>
+  </div>
+  <footer>Practice budget with fictional data. Restart the server to reset it.</footer>
+</main>
+<script src="/app.js"></script>
+</html>
