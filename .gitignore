@@ -11,3 +11,7 @@
 *.pfx
 *.p12
 appsettings.Local.json
+
+# Local interview notes and developer-specific configuration
+/project_handoff/
+/Api/appsettings.Development.json

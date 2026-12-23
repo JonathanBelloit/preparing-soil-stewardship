@@ -2,17 +2,21 @@ namespace Stewardship;
 
 public enum Status { Pending, Approved, Declined }
 
+public enum ApprovalResult { Approved, Declined, InsufficientFunds }
+
 public record Expense(int Id, string Purpose, decimal Amount, Status Status);
 public record BudgetView(decimal Limit, decimal Reserved, decimal Available, Expense[] Requests);
 
 // One VBS budget for the lifetime of this demo. No real payments are made.
 public class Budget(decimal limit)
 {
-    private readonly List<Expense> requests = [];
+    // The ID identifies the request even when the UI sorts or filters the rows.
+    private readonly Dictionary<int, Expense> requests = [];
+    private int nextId = 1;
     private readonly object gate = new();
 
     // Calculate the total from the records instead of keeping a second balance in sync.
-    private decimal Reserved => requests
+    private decimal Reserved => requests.Values
         .Where(request => request.Status == Status.Approved)
         .Sum(request => request.Amount);
 
@@ -21,7 +25,8 @@ public class Budget(decimal limit)
         lock (gate)
         {
             decimal reserved = Reserved;
-            return new BudgetView(limit, reserved, limit - reserved, requests.ToArray());
+            return new BudgetView(limit, reserved, limit - reserved,
+                requests.Values.OrderBy(request => request.Id).ToArray());
         }
     }
 
@@ -37,33 +42,45 @@ public class Budget(decimal limit)
 
         lock (gate)
         {
-            var request = new Expense(requests.Count + 1, purpose.Trim(), amount, Status.Pending);
-            requests.Add(request);
+            var request = new Expense(nextId++, purpose.Trim(), amount, Status.Pending);
+            requests.Add(request.Id, request);
             return request;
         }
     }
 
-    public Expense Decide(int id, bool approve)
+    public static ApprovalResult EvaluateDecision(Expense expense, decimal availableFunds, bool approve)
+    {
+        var decision = approve ? Status.Approved : Status.Declined;
+        var result = approve ? ApprovalResult.Approved : ApprovalResult.Declined;
+
+        // A retry still succeeds when the original approval used the last cent.
+        if (expense.Status != Status.Pending)
+        {
+            if (expense.Status == decision) return result;
+            throw new InvalidOperationException("This request already has a final decision.");
+        }
+
+        if (approve && expense.Amount > availableFunds)
+            return ApprovalResult.InsufficientFunds;
+
+        return result;
+    }
+
+    public ApprovalResult Decide(int id, bool approve)
     {
         // Two clicks can arrive together. Check the balance and change the
         // request inside the same lock so both cannot spend the same dollars.
         lock (gate)
         {
-            if (id < 1 || id > requests.Count)
+            if (!requests.TryGetValue(id, out var request))
                 throw new KeyNotFoundException("Request not found.");
 
-            var request = requests[id - 1];
-            var decision = approve ? Status.Approved : Status.Declined;
-            // A lost response can lead to a retry. Only the same decision on the same ID is safe.
-            if (request.Status == decision) return request;
-            if (request.Status != Status.Pending)
-                throw new InvalidOperationException("This request already has a final decision.");
-            if (approve && request.Amount > limit - Reserved)
-                throw new InvalidOperationException("This request exceeds the remaining budget.");
-
-            var reviewed = request with { Status = decision };
-            requests[id - 1] = reviewed;
-            return reviewed;
+            var result = EvaluateDecision(request, limit - Reserved, approve);
+            if (request.Status == Status.Pending && result != ApprovalResult.InsufficientFunds)
+            {
+                requests[id] = request with { Status = approve ? Status.Approved : Status.Declined };
+            }
+            return result;
         }
     }
 }

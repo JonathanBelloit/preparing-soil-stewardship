@@ -13,5 +13,44 @@ fi
 case "${1:-run}" in
   run) exec dotnet run --project Api --no-launch-profile ;;
   test) exec dotnet test Stewardship.slnx ;;
-  *) echo 'Use ./dev run or ./dev test' >&2; exit 1 ;;
+  demo)
+    # Run a fresh local budget alongside the usual development API on 5186.
+    export STEWARDSHIP_API_ORIGIN=http://127.0.0.1:5187 NEXT_TELEMETRY_DISABLED=1
+    if curl -s --max-time 1 "$STEWARDSHIP_API_ORIGIN/api/budget" >/dev/null; then
+      echo 'Port 5187 is in use. Stop the previous demo with Ctrl+C before starting a fresh one.' >&2
+      exit 1
+    fi
+    if [ -f Api/obj/project.assets.json ]; then
+      dotnet build Api --no-restore
+    else
+      dotnet build Api
+    fi
+    (cd Api && exec dotnet bin/Debug/net10.0/Stewardship.dll --StewardshipPort=5187 \
+      --environment=Production --Logging:LogLevel:Default=Warning) &
+    api_pid=$!
+    trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true' EXIT
+    trap 'exit 130' INT TERM HUP
+    attempts=0
+    until curl -fs --max-time 1 "$STEWARDSHIP_API_ORIGIN/api/budget" >/dev/null; do
+      attempts=$((attempts + 1))
+      if ! kill -0 "$api_pid" 2>/dev/null || [ "$attempts" -ge 100 ]; then
+        echo 'The demo API could not start on port 5187.' >&2
+        exit 1
+      fi
+      sleep 0.1
+    done
+    echo "Backup HTML demo at $STEWARDSHIP_API_ORIGIN"
+    if [ -x Client/node_modules/.bin/next ] && command -v node >/dev/null; then
+      echo 'Dashboard at http://127.0.0.1:3016  (Ctrl+C to stop both servers)'
+      cd Client
+      ./node_modules/.bin/next dev --hostname 127.0.0.1 --port 3016 || {
+        echo 'Dashboard stopped. The HTML demo is still available on port 5187. Press Ctrl+C to exit.'
+        wait "$api_pid"
+      }
+    else
+      echo 'Dashboard dependencies missing. Use the HTML demo or run npm ci in Client.'
+      wait "$api_pid"
+    fi
+    ;;
+  *) echo 'Use ./dev run, ./dev demo or ./dev test' >&2; exit 1 ;;
 esac

@@ -6,7 +6,11 @@ Yes, until the treasurer approves the request. Approval reserves the money. A re
 
 This standalone learning project uses C#, .NET 10, ASP.NET Core Minimal APIs and xUnit. A small HTML and JavaScript page lets you try the workflow.
 
-## Run locally
+## Interview demo
+
+On the prepared Mac, run `./dev demo` from this repository. Open [the React dashboard](http://127.0.0.1:3016) and use **Demo guide**. The [backup HTML page](http://127.0.0.1:5187) and [budget JSON](http://127.0.0.1:5187/api/budget) share this session. Press Ctrl+C, rerun the command and refresh to start over. The demo uses the installed dependencies and needs no Azure sign-in.
+
+## Run the development API separately
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The first test run needs access to NuGet. From the repository root, run the tests and then start the API.
 
@@ -35,10 +39,10 @@ The over-budget approval returns HTTP 409 and leaves the request pending. Stop t
 - [Follow an approval](docs/architecture.md) from the browser through the HTTP handler to the budget.
 - [Why derive the balance?](docs/decisions/001-reservations.md) See how retries and competing approvals affect available funds.
 - [Why keep declined requests?](docs/decisions/002-decision-reasons.md) Review the business rule for decision reasons, which still needs implementation.
-- [What the tests cover](docs/testing-strategy.md) explains the nine cases and the gaps.
+- [What the tests cover](docs/testing-strategy.md) explains the cases and the gaps.
 - [Learning walkthrough](docs/lesson-1.md) connects the C# code to Express and JavaScript.
 - [AI-assisted development](AI-DEVELOPMENT.md) describes how the prototype and decision records were developed.
 
 ## Scope
 
-Use fictional data only. Everyone who can reach this local server shares one in-memory budget and can act as both requester and reviewer. The demo has no authentication, database, durable audit history or payment integration. It runs independently of the Preparing Soil website.
+Use fictional data only. Everyone who can reach this local server shares one in-memory budget and can act as both requester and reviewer. The demo has no authentication, durable audit history or payment integration. The separate development church endpoints use EF Core and Azure SQL. Budget approvals reset on restart. It runs independently of the Preparing Soil website.

@@ -1,9 +1,16 @@
 using System.Text.Json.Serialization;
 using Stewardship;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+builder.Services.AddDbContext<StewardshipDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("Stewardship") ?? throw new InvalidOperationException( "Stewardship connection string is missing.");
+    options.UseAzureSql(connectionString);
+});
 
 // One shared budget, seeded with an example request each time the app starts.
 var budget = new Budget(2000.00m);
@@ -17,6 +24,35 @@ app.UseStaticFiles();
 // Similar to app.get in Express. ASP.NET supplies the registered Budget instance.
 app.MapGet("/api/budget", (Budget budget) => budget.View());
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/churches", async (StewardshipDbContext db) =>
+    {
+        return await db.Churches.AsNoTracking().ToListAsync();
+    });
+
+    app.MapPost("/api/churches", async (
+        NewChurch input,
+        StewardshipDbContext db) =>
+    {
+        if (string.IsNullOrWhiteSpace(input.Name)
+            || input.Name.Trim().Length > 100)
+        {
+            return Results.BadRequest(new
+            {
+                error = "Enter a church name between 1 and 100 characters."
+            });
+        }
+
+        var church = new Church { Name = input.Name.Trim() };
+
+        db.Churches.Add(church);
+
+        await db.SaveChangesAsync();
+
+        return Results.Created($"/api/churches/{church.Id}", church);
+    });
+}
 app.MapPost("/api/requests", (NewRequest input, Budget budget) =>
 {
     try
@@ -36,7 +72,12 @@ app.MapPost("/api/requests/{id:int}/decision", (int id, Decision input, Budget b
         return Results.BadRequest(new { error = "Choose approve or decline." });
     try
     {
-        return Results.Ok(budget.Decide(id, approve));
+        var result = budget.Decide(id, approve);
+        if (result == ApprovalResult.InsufficientFunds)
+        {
+            return Results.Conflict(new { error = "This request exceeds the remaining budget." });
+        }
+        return Results.Ok(result);
     }
     catch (KeyNotFoundException error)
     {
@@ -48,7 +89,5 @@ app.MapPost("/api/requests/{id:int}/decision", (int id, Decision input, Budget b
     }
 });
 
-app.Run("http://127.0.0.1:5186");
-
-record NewRequest(string? Purpose, decimal Amount);
-record Decision(bool? Approve);
+var port = builder.Configuration.GetValue<int>("StewardshipPort", 5186);
+app.Run($"http://127.0.0.1:{port}");

@@ -36,7 +36,7 @@ function renderRequest(item) {
           const result = await api("/api/requests/" + item.id + "/decision", { approve });
           await refresh();
           notice.className = "";
-          notice.textContent = result.status + " — " + result.purpose;
+          notice.textContent = result + " — " + item.purpose;
         } catch (error) {
           actions.querySelectorAll("button").forEach(b => b.disabled = false);
           showError(error);
