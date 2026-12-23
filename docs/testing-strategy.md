@@ -14,6 +14,7 @@ Run `./dev test` or `dotnet test Stewardship.slnx` from the repository root. The
 | Retry at zero and attempt reversal | Return Approved again, reject reversal | 1 |
 | Repeated decline with insufficient funds | Preserve the remaining balance | 1 |
 | Missing request ID | Leave the existing pending request and balance unchanged | 1 |
+| Presenter policy | Accept the expected claims and reject a different tenant, account, client or scope | 5 |
 
 The concurrency test schedules two tasks. Their execution may overlap, but the test does not force a particular interleaving. The shared lock in [Budget.Decide](../Api/Budget.cs) is what protects the critical section.
 
@@ -23,4 +24,4 @@ The concurrency test schedules two tasks. Their execution may overlap, but the t
 - Check the [proposed decline rule](decisions/002-decision-reasons.md) before implementing it.
 - Exercise the HTTP endpoints to verify response codes and read back the stored state after a rejected decision.
 
-The current suite covers domain behavior only. It cannot establish guarantees about browser behavior, persistent data or separation between organizations.
+The 19 cases cover domain behavior and the [presenter policy](../Tests/PresenterTests.cs). They use synthetic claims. Check real sign-in, token validation, persistent data and competing SQL writes separately.

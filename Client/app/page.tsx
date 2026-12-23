@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { ApiError, type Budget, cents, decide, type Expense, getBudget, money, submitRequest } from "./budget";
 import { Modal, RequestForm, Review, Guide } from "./dialogs";
+import { hasSession, live, signIn, signOut } from "./identity";
 
 const churchName = "Grace Community Church";
 const filters = ["All", "Pending", "Approved", "Declined"] as const;
@@ -35,13 +36,42 @@ function Overview({ budget }: { budget: Budget }) {
   );
 }
 
-export default function Dashboard() {
+export default function Home() {
+  const [signedIn, setSignedIn] = useState(!live);
+  const [busy, setBusy] = useState(live);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (live) void hasSession().then(setSignedIn)
+      .catch(() => setError("Couldn’t initialize Microsoft sign-in. Refresh to retry."))
+      .finally(() => setBusy(false));
+  }, []);
+  if (signedIn) return <Dashboard />;
+  return <main className="wrap signin">
+    <section>
+      <Image src="/seal.png" alt="Preparing Soil" width={62} height={62} unoptimized />
+      <p className="eyebrow">Preparing Soil</p>
+      <h1>Stewardship</h1>
+      <p>Sign in with the authorized Microsoft account to review the Vacation Bible School budget.</p>
+      <button className="primary" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setError("");
+        try { await signIn(); setSignedIn(true); }
+        catch { setError("Sign-in didn’t complete. Allow pop-ups and try the authorized account."); }
+        finally { setBusy(false); }
+      }}>{busy ? "Connecting…" : "Sign in with Microsoft"} <ArrowRight size={17} /></button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  </main>;
+}
+
+function Dashboard() {
   const [budget, setBudget] = useState<Budget>();
   const [dialog, setDialog] = useState<Dialog>();
   const [filter, setFilter] = useState<Filter>("All");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(true);
   const [stale, setStale] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [formError, setFormError] = useState("");
   const inFlight = useRef(false);
@@ -63,7 +93,11 @@ export default function Dashboard() {
     try {
       setBudget(await getBudget());
       setStale(false);
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+        setBudget(undefined);
+        setDenied(true);
+      }
       setStale(true);
     }
   }
@@ -111,6 +145,11 @@ export default function Dashboard() {
   }
 
   const items = budget?.requests ?? [];
+  if (denied) return <main className="wrap signin"><section>
+    <h1>Access restricted</h1>
+    <p>This account can’t access the demo budget.</p>
+    <button className="primary" onClick={signOut}>Use another account</button>
+  </section></main>;
   const pending = items.filter(item => item.status === "Pending");
   const pendingTotal = pending.reduce((sum, item) => sum + cents(item.amount), 0) / 100;
   const query = search.trim().toLowerCase();
@@ -127,6 +166,7 @@ export default function Dashboard() {
           <div>Stewardship<small>by Preparing Soil</small></div>
         </div>
         <div className="context">
+          {live && <button className="guide-link signout" onClick={signOut}>Sign out</button>}
           <button className="guide-link" disabled={busy} onClick={() => open("guide")}>
             <BookOpen size={17} /> Demo guide
           </button>
@@ -155,7 +195,8 @@ export default function Dashboard() {
       {stale && <div role="alert" className="message error">
         <CircleAlert size={19} />
         <div><strong>{budget ? "This budget may be out of date." : "Budget service unavailable."}</strong>
-          {" "}Start the local API with <code>./dev run</code> and refresh.</div>
+          {live ? " Azure SQL may be waking up. Retry in a minute or sign in again." :
+            <> Start the local API with <code>./dev run</code> and refresh.</>}</div>
         <button onClick={refresh} disabled={busy}>Retry</button>
       </div>}
       {!budget && busy && <p role="status">Loading the budget…</p>}
@@ -228,7 +269,7 @@ export default function Dashboard() {
           })} /> : budget &&
         <Review item={dialog} available={budget.available} busy={busy} error={formError}
           onDecide={approve => save(async () => {
-            const outcome = await decide(dialog.id, approve);
+            const outcome = await decide(dialog.id, approve, budget.version);
             return outcome + " — " + dialog.purpose;
           })} />}
     </Modal>}

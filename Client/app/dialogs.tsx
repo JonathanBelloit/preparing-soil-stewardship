@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Check, CircleAlert, Plus, X } from "lucide-react";
 import { cents, type Expense, money } from "./budget";
+import { live } from "./identity";
 
 export function Modal({ title, busy, close, children }: {
   title: string; busy: boolean; close: () => void; children: ReactNode;
@@ -80,12 +81,13 @@ export function Review({ item, available, busy, error, onDecide }: FormProps & {
 
 export function Guide() {
   return <div className="guide">
-    <p>Use fictional expenses only. This local demo shares one budget and lets you act as the volunteer and the reviewer.</p>
+    <p>Use fictional expenses only. You can act as both the volunteer and the reviewer.</p>
     <ol>
       <li>On a fresh budget, approve <strong>Craft supplies</strong> for $428.15.</li>
       <li>Request <strong>$1,571.86</strong> for transportation. Try approving it. The API rejects the extra penny and keeps the request pending.</li>
       <li>Decline it, then request and approve <strong>$1,571.85</strong>. Check the remaining balance.</li>
     </ol>
-    <p>Restart the ASP.NET Core API and refresh this page to reset all demo requests.</p>
+    <p>{live ? "Decisions are saved in Azure SQL. Refresh to see the current balance." :
+      "Restart the ASP.NET Core API and refresh this page to reset all demo requests."}</p>
   </div>;
 }

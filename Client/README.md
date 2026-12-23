@@ -2,7 +2,11 @@
 
 A local Next.js, React and TypeScript client for the ASP.NET Core demo. Grace Community Church is fictional. Anyone using this instance shares one in-memory budget and can act as both requester and reviewer. Use fictional expenses only.
 
-## Run it
+## Hosted mode
+
+The hosted dashboard uses Microsoft sign-in and a presenter-only API backed by Azure SQL. It posts the displayed budget version with decisions. The hosted data persists. See [the hosted approval flow](../docs/architecture.md#hosted-approval) for configuration.
+
+## Run it locally
 
 Use the .NET 10 SDK and Node.js 22 with npm. Open two terminals in the Stewardship repository root.
 

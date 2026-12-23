@@ -32,20 +32,24 @@ public class Budget(decimal limit)
 
     public Expense Submit(string? purpose, decimal amount)
     {
+        var name = ValidateSubmission(purpose, amount, limit);
+        lock (gate)
+        {
+            var request = new Expense(nextId++, name, amount, Status.Pending);
+            requests.Add(request.Id, request);
+            return request;
+        }
+    }
+
+    public static string ValidateSubmission(string? purpose, decimal amount, decimal limit)
+    {
         if (string.IsNullOrWhiteSpace(purpose) || purpose.Trim().Length > 80)
             throw new ArgumentException("Enter a purpose between 1 and 80 characters.");
         if (amount <= 0 || decimal.Round(amount, 2) != amount)
             throw new ArgumentException("Use a positive amount in dollars and cents.");
-        // Volunteers can submit competing proposals. Only approval checks the remaining funds.
         if (amount > limit)
             throw new ArgumentException("The request exceeds the entire VBS budget.");
-
-        lock (gate)
-        {
-            var request = new Expense(nextId++, purpose.Trim(), amount, Status.Pending);
-            requests.Add(request.Id, request);
-            return request;
-        }
+        return purpose.Trim();
     }
 
     public static ApprovalResult EvaluateDecision(Expense expense, decimal availableFunds, bool approve)

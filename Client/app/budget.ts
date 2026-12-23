@@ -1,3 +1,5 @@
+import { accessToken, live } from "./identity";
+
 export type Expense = {
   id: number;
   purpose: string;
@@ -6,6 +8,7 @@ export type Expense = {
 };
 
 export type Budget = {
+  version?: number;
   limit: number;
   reserved: number;
   available: number;
@@ -22,11 +25,13 @@ export class ApiError extends Error {
 }
 
 async function request(path: string, data?: object) {
-  const response = await fetch(path, data ? {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  } : { cache: "no-store" });
+  const headers = new Headers();
+  if (live) headers.set("Authorization", "Bearer " + await accessToken());
+  if (data) headers.set("Content-Type", "application/json");
+  const response = await fetch(path, {
+    method: data ? "POST" : "GET", headers, cache: "no-store",
+    body: data ? JSON.stringify(data) : undefined,
+  });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(body?.error || "Couldn’t reach the budget service.", response.status);
@@ -48,8 +53,8 @@ export function submitRequest(purpose: string, amount: string) {
   return request("/api/requests", { purpose, amount });
 }
 
-export async function decide(id: number, approve: boolean) {
-  const body = await request(`/api/requests/${id}/decision`, { approve });
+export async function decide(id: number, approve: boolean, budgetVersion?: number) {
+  const body = await request(`/api/requests/${id}/decision`, { approve, budgetVersion });
   // The current API returns a JSON string. Also accept the original expense object
   // while the decision endpoint is being refactored.
   const status = typeof body === "string" ? body : body?.status;

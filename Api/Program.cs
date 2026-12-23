@@ -3,21 +3,35 @@ using Stewardship;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+// Never expose the unauthenticated local demo when running on Azure App Service.
+bool live = builder.Configuration.GetValue<bool>("Demo:Live")
+    || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID"));
+if (live) LiveDemo.AddAuthentication(builder);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddDbContext<StewardshipDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("Stewardship") ?? throw new InvalidOperationException( "Stewardship connection string is missing.");
-    options.UseAzureSql(connectionString);
+    // Do not automatically replay an INSERT after an ambiguous network error.
+    if (live) options.UseSqlServer(connectionString);
+    else options.UseAzureSql(connectionString);
 });
 
-// One shared budget, seeded with an example request each time the app starts.
-var budget = new Budget(2000.00m);
-budget.Submit("Craft supplies", 428.15m);
-builder.Services.AddSingleton(budget);
+if (!live)
+{
+    var budget = new Budget(2000.00m);
+    budget.Submit("Craft supplies", 428.15m);
+    builder.Services.AddSingleton(budget);
+}
 
 var app = builder.Build();
+if (live)
+{
+    LiveDemo.Map(app);
+    app.Run();
+    return;
+}
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

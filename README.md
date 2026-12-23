@@ -6,7 +6,11 @@ Yes, until the treasurer approves the request. Approval reserves the money. A re
 
 This standalone learning project uses C#, .NET 10, ASP.NET Core Minimal APIs and xUnit. A small HTML and JavaScript page lets you try the workflow.
 
-## Interview demo
+## Hosted demo
+
+The Vercel dashboard signs one authorized presenter in with Microsoft Entra. The .NET API runs on Azure App Service and uses its managed identity to access Azure SQL. Budget decisions persist after signing out and restarting. See [the hosted approval flow](docs/architecture.md#hosted-approval). Use fictional data only.
+
+## Offline interview demo
 
 On the prepared Mac, run `./dev demo` from this repository. Open [the React dashboard](http://127.0.0.1:3016) and use **Demo guide**. The [backup HTML page](http://127.0.0.1:5187) and [budget JSON](http://127.0.0.1:5187/api/budget) share this session. Press Ctrl+C, rerun the command and refresh to start over. The demo uses the installed dependencies and needs no Azure sign-in.
 
@@ -45,4 +49,4 @@ The over-budget approval returns HTTP 409 and leaves the request pending. Stop t
 
 ## Scope
 
-Use fictional data only. Everyone who can reach this local server shares one in-memory budget and can act as both requester and reviewer. The demo has no authentication, durable audit history or payment integration. The separate development church endpoints use EF Core and Azure SQL. Budget approvals reset on restart. It runs independently of the Preparing Soil website.
+The offline demo shares an in-memory budget and resets on restart. The separate development church endpoints use EF Core and Azure SQL. The hosted demo supports a single presenter and a single budget. Neither version implements multi-church permissions, a durable audit history or payments.

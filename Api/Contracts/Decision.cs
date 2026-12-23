@@ -1,3 +1,3 @@
 namespace Stewardship;
 
-record Decision(bool? Approve);
+record Decision(bool? Approve, long? BudgetVersion = null);
